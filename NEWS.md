@@ -1,3 +1,26 @@
+# ktools 0.1.3
+
+- `add_stat_test_dodge(show_brackets = TRUE)`: stacked brackets are now spaced by
+  the visible axis span (max - `lower_ylimit`) instead of the data range within a
+  facet. When all values in a facet were nearly equal (e.g. ~100 % positive cells
+  in every group), the data range collapsed and brackets and p-value labels were
+  drawn on top of each other. With `lower_ylimit = NA` the data range is still
+  used. Bracket heights change for existing plots that use `show_brackets = TRUE`;
+  p-values are unchanged. The span includes `yPosition` when given, so brackets
+  placed above a fixed height (e.g. 100 %) are spaced evenly in every facet.
+- `add_stat_test_dodge(FontSize = )` is respected again in the installed package.
+  `dev/build_package.py` replaced every `= FontSize` with the
+  `ktools.fontsize` option, including the label size inside the function body,
+  so p-values were always drawn at 7 pt. Only argument defaults are replaced now.
+- `add_stat_test_dodge(test = "t.test")`: facets (or other test units) in which every
+  group has zero variance, e.g. 100 % positive cells in all samples, are skipped with a
+  message instead of stopping with "data are essentially constant".
+- `add_stat_test_dodge(lower_ylimit = NA)` with facets: the extra p-value offset per facet
+  now uses that facet's data range instead of the range across all facets, which lifted
+  brackets out of (and with fixed axis limits: removed them from) facets with a small range.
+- Smoke tests for bracket spacing with near-identical values, for `FontSize`, for facets
+  without variance, and for facets with very different ranges.
+
 # ktools 0.1.2
 
 - The installed package now matches the scripts in `R/`. Version 0.1.1 shipped

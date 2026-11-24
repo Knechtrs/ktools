@@ -28,6 +28,34 @@ negative <- transform(data, value = value - 10)
 negative_stats <- add_stat_test_dodge(plot_summary_points(negative, xvar = "group", yvar = "value"),
                                       yData = "value", Group = "group", lower_ylimit = NA)$data_stat
 stopifnot(all(negative_stats$y.position > max(negative$value)))
+# stacked brackets stay apart when all values are nearly equal (e.g. ~100 % positive)
+flat <- data.frame(group = factor(rep(c("A", "B", "C"), each = 3)),
+                   value = c(99.90, 99.92, 99.95, 99.91, 99.93, 99.94, 99.89, 99.92, 99.96))
+flat_stats <- add_stat_test_dodge(plot_summary_points(flat, xvar = "group", yvar = "value"),
+                                  yData = "value", Group = "group", show_brackets = TRUE,
+                                  top_align = TRUE, bracket_dist = 0.05)$data_stat
+stopifnot(nrow(flat_stats) == 3L)
+stopifnot(all(diff(sort(flat_stats$y_bracket)) >= 0.05 * max(flat$value) - 1e-8))
+# FontSize argument sets the p-value label size (not overridden by the package option)
+fs_plot <- add_stat_test_dodge(plot, yData = "value", Group = "group", FontSize = 6)$Plot
+fs_layer <- fs_plot$layers[[length(fs_plot$layers)]]
+stopifnot(isTRUE(all.equal(fs_layer$aes_params$label.size, 6 / 2.835)))
+# facets without within-group variance are skipped instead of failing the t-test
+const <- data.frame(group = factor(rep(c("A", "B"), each = 3, times = 2)),
+                    panel = rep(c("const", "var"), each = 6),
+                    value = c(rep(100, 6), 1, 2, 3, 6, 7, 8))
+const_stats <- add_stat_test_dodge(plot_summary_points(const, xvar = "group", yvar = "value", facet = "panel"),
+                                   yData = "value", Group = "group", Facet = "panel")$data_stat
+stopifnot(nrow(const_stats) == 1L, const_stats$panel == "var")
+# lower_ylimit = NA with facets of very different ranges: brackets stay near each facet's data
+ranges <- data.frame(group = factor(rep(c("A", "B"), each = 3, times = 2)),
+                     panel = rep(c("small", "large"), each = 6),
+                     value = c(1.90, 1.91, 1.92, 1.95, 1.96, 1.97, 0, 1, 2, 8, 9, 10))
+ranges_stats <- add_stat_test_dodge(plot_summary_points(ranges, xvar = "group", yvar = "value", facet = "panel"),
+                                    yData = "value", Group = "group", Facet = "panel", lower_ylimit = NA,
+                                    show_brackets = TRUE)$data_stat
+small <- ranges_stats[ranges_stats$panel == "small", ]
+stopifnot(small$y_bracket < 1.97 + 0.5 * (1.97 - 1.90))
 stopifnot(inherits(theme_layout + theme_fontsize(7, "Arial"), "theme"))
 stopifnot(file.exists(legacy_file("bose_analysis/read_units.R")))
 maxwell <- readLines(legacy_file("bose_analysis/maxwell_fitting_function.R"))

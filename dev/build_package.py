@@ -31,7 +31,9 @@ for src in (source_root / 'R').rglob('*'):
 for name in selected:
     text = (source_root / 'R' / name).read_text()
     for var, key, default in [('FontSize','fontsize',7),('PointSize','pointsize',1),('LineWidth','linewidth',1)]:
-        text = re.sub(r'=\s*'+var+r'\b', f'= getOption("ktools.{key}", {default})', text)
+        # only argument defaults (`fontsize = FontSize,`), not uses inside function bodies
+        # such as `size = FontSize / 2.835`, which refer to the function's own argument
+        text = re.sub(r'=\s*'+var+r'\b(?=\s*[,)])', f'= getOption("ktools.{key}", {default})', text)
     text = text.replace('ls("package:pals")', 'getNamespaceExports("pals")')
     # Namespace imports replace search-path attachment inside plotting functions.
     text = re.sub(r'^\s*require\((ggplot2|dplyr|rlang)\)\s*$', '', text, flags=re.M)

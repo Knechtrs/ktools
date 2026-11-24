@@ -195,6 +195,35 @@ add_stat_test_dodge <- function(
   }
   
   
+  # ---- remove units without within-group variance (t-test undefined) ----
+  #
+  # A t-test fails ("data are essentially constant") when every group in a
+  # facet/unit has identical values, e.g. 100 % positive cells in all samples.
+  # Such units are not tested (no bracket); the plot itself is unchanged.
+
+  if (test == "t.test" && !paired && "Group_col" %in% names(df)) {
+
+    no_var <- df %>%
+      dplyr::group_by(dplyr::across(dplyr::all_of(c(group_vars, "Group_col")))) %>%
+      dplyr::summarise(sd_g = stats::sd(yData_col, na.rm = TRUE), .groups = "drop") %>%
+      dplyr::group_by(dplyr::across(dplyr::all_of(group_vars))) %>%
+      dplyr::summarise(no_var = all(!is.na(sd_g) & sd_g == 0), .groups = "drop") %>%
+      dplyr::filter(no_var) %>%
+      dplyr::select(-no_var)
+
+    if (nrow(no_var) > 0) {
+      if (length(group_vars) == 0) {
+        stop("No variance within any group: t-test not possible.")
+      }
+      message(
+        "Not tested (no variance within groups): ",
+        paste(apply(no_var, 1, paste, collapse = " "), collapse = "; ")
+      )
+      df <- dplyr::anti_join(df, no_var, by = group_vars)
+    }
+  }
+
+
   # ---- paired testing ----
   
   if (paired && !is.null(id)) {
@@ -543,13 +572,20 @@ add_stat_test_dodge <- function(
         yMax_bigger = max(yMax, na.rm = TRUE),
         .by = "Facet_col"
       )
-    
+
+    # with lower_ylimit = NA the offset is 5 % of the facet's own data range;
+    # the range across all facets lifted labels out of facets with a small range
+    span_lookup <- df %>%
+      dplyr::group_by(Facet_col) %>%
+      dplyr::summarise(span_f = diff(range(yData_col, na.rm = TRUE)), .groups = "drop")
+
     stat.test <- stat.test %>%
       dplyr::left_join(yMax_lookup, by = "Facet_col") %>%
+      dplyr::left_join(span_lookup, by = "Facet_col") %>%
       dplyr::mutate(
-        yMax = yMax + 0.05 * (if (free_y) y_span else yMax_bigger)
+        yMax = yMax + 0.05 * (if (free_y) span_f else yMax_bigger)
       ) %>%
-      dplyr::select(-yMax_bigger)
+      dplyr::select(-yMax_bigger, -span_f)
   }
   
   
@@ -584,13 +620,38 @@ add_stat_test_dodge <- function(
     if (is.null(bracket_dist)) {
       bracket_dist <- 0.05
     }
+
+    # Span used to space stacked brackets. With a lower y-limit (default 0)
+    # this is the height of the lowest bracket above lower_ylimit (data max +
+    # offset, or `yPosition` if given), not the data range: the data range
+    # collapses when all values are similar (e.g. ~100 % positive in every
+    # group), which stacked brackets and labels on top of each other.
+    # Falls back to |max| (or 1) if the span is 0.
+    bracket_span <- function(y, y_base = NA_real_) {
+      span <- if (free_y) {
+        diff(range(y, na.rm = TRUE))
+      } else {
+        max(c(y, y_base), na.rm = TRUE) - lower_ylimit
+      }
+      if (!is.finite(span) || span <= 0) {
+        span <- max(abs(y), na.rm = TRUE)
+        if (!is.finite(span) || span <= 0) span <- 1
+      }
+      span
+    }
     
     if (!is.null(Facet)) {
       
+      y_base_lookup <- stat.test %>%
+        dplyr::group_by(dplyr::across(dplyr::all_of(Facet))) %>%
+        dplyr::summarise(y_base = max(yMax, na.rm = TRUE), .groups = "drop") %>%
+        dplyr::rename(Facet_col = !!Facet)
+
       bracket_y_range_lookup <- df %>%
+        dplyr::left_join(y_base_lookup, by = "Facet_col") %>%
         dplyr::group_by(Facet_col) %>%
         dplyr::summarise(
-          bracket_y_range = diff(range(yData_col, na.rm = TRUE)),
+          bracket_y_range = bracket_span(yData_col, y_base),
           .groups = "drop"
         ) %>%
         dplyr::rename(!!Facet := Facet_col)
@@ -602,7 +663,7 @@ add_stat_test_dodge <- function(
       
       stat.test <- stat.test %>%
         dplyr::mutate(
-          bracket_y_range = diff(range(plot$data[[yData]], na.rm = TRUE))
+          bracket_y_range = bracket_span(plot$data[[yData]], max(yMax, na.rm = TRUE))
         )
     }
     
@@ -631,7 +692,7 @@ add_stat_test_dodge <- function(
         vjust = -0.25,
         linetype = "blank",
         tip.length = 0,
-        size = getOption("ktools.fontsize", 7) / 2.835,
+        size = FontSize / 2.835,
         inherit.aes = FALSE
       )
     
@@ -651,7 +712,7 @@ add_stat_test_dodge <- function(
         vjust = -0.25,
         linetype = linetype_val,
         tip.length = tip_length_val,
-        size = getOption("ktools.fontsize", 7) / 2.835
+        size = FontSize / 2.835
       )
   }
   
