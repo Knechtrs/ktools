@@ -11,7 +11,7 @@ package = root / 'package'
 package.mkdir(exist_ok=True)
 selected = [
     'config/load_yaml.R', 'core/calc_regression.R', 'core/create_summary_table.R',
-    'core/format_pvalue.R', 'core/format_pvalue_star.R', 'core/load_rds_objects.R',
+    'core/format_pvalue.R', 'core/format_pvalue_exact.R', 'core/format_pvalue_star.R', 'core/load_rds_objects.R',
     'core/log_slice.R', 'core/save_figure.R', 'theme/theme_fontsize.R',
     'theme/theme_layout.R', 'theme/make_scientific_flextable.R',
     'plotting/tighter_legend.R', 'plotting/plot_paired_points.R',

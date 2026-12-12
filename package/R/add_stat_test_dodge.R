@@ -31,8 +31,13 @@ add_stat_test_dodge <- function(
     remove_comp_g2 = NULL,         # group2 value of a specific pairwise comparison to drop (paired with remove_comp_g1)
     ref_group = NULL,              # reference group for all comparisons (passed to rstatix test as ref.group)
     exclude_group = NULL,          # level(s) of `Group` to exclude entirely before testing
-    comparisons = NULL             # list of length-2 vectors, e.g. list(c("1% Alg","+ Col")); keeps ONLY these pairwise comparisons (order-independent), all others are dropped after testing
+    comparisons = NULL,            # list of length-2 vectors, e.g. list(c("1% Alg","+ Col")); keeps ONLY these pairwise comparisons (order-independent), all others are dropped after testing
+    p_label = c("p", "p.adj"),     # p-value shown in labels: "p" (unadjusted, default) or "p.adj" (adjusted by rstatix, default Holm, within each test group); falls back to "p" if no p.adj column
+    p_max = NULL,                  # label only comparisons with shown p < p_max (e.g. 0.05); filtered before positioning, so no gaps. All tests are kept in `data_stat_all`
+    p_size = getOption("ktools.fontsize", 7)              # font size (pt) of p-value labels; default = getOption("ktools.fontsize", 7)
 ) {
+  
+  p_label <- match.arg(p_label)
   
   # Extract data from ggplot object
   df <- plot$data %>%
@@ -199,10 +204,17 @@ add_stat_test_dodge <- function(
   
   if (paired && !is.null(id)) {
     
+    # Keep IDs observed in every group of their test unit (complete cases).
+    # Two groups: identical to the former "exactly 2 groups" rule.
+    # More groups (e.g. ref_group vs. several conditions): previously every
+    # row was dropped; now IDs with all groups are kept.
     df <- df %>%
+      dplyr::group_by(dplyr::across(dplyr::all_of(group_vars))) %>%
+      dplyr::mutate(.n_groups_unit = dplyr::n_distinct(Group_col)) %>%
       dplyr::group_by(dplyr::across(dplyr::all_of(c(group_vars, "ID_Col")))) %>%
-      dplyr::filter(dplyr::n_distinct(Group_col) == 2) %>%
-      dplyr::ungroup()
+      dplyr::filter(dplyr::n_distinct(Group_col) == .n_groups_unit) %>%
+      dplyr::ungroup() %>%
+      dplyr::select(-.n_groups_unit)
     
     df <- df %>%
       dplyr::arrange(
@@ -254,6 +266,27 @@ add_stat_test_dodge <- function(
   }
   
   
+  # ---- p-value used for labels, optional display threshold ----
+  
+  p_col <- if (p_label == "p.adj" && "p.adj" %in% names(stat.test)) "p.adj" else "p"
+  stat.test$p_label_value <- stat.test[[p_col]]
+  stat.test_all <- stat.test
+  
+  if (!is.null(p_max)) {
+    stat.test <- stat.test %>%
+      dplyr::filter(!is.na(p_label_value), p_label_value < p_max)
+  }
+  
+  if (nrow(stat.test) == 0) {
+    restore <- function(x) {
+      if (!is.null(Facet)) x <- dplyr::rename(x, !!Facet := Facet_col)
+      if (!is.null(stat_group_by)) x <- dplyr::rename(x, !!stat_group_by := !!rlang::sym("stat_group_by"))
+      x
+    }
+    return(list(Plot = plot, data_stat = restore(stat.test), data_stat_all = restore(stat.test_all)))
+  }
+  
+  
   # ---- significance + xy position ----
   
   dodge_w_default <- if (!is.null(dodge_width)) {
@@ -277,7 +310,7 @@ add_stat_test_dodge <- function(
       ) %>%
       dplyr::mutate(
         yMax = if (!is.null(yPosition)) yPosition else pval_offset(y.position),
-        p_formatted = format_p(p)
+        p_formatted = format_p(p_label_value)
       )
     
   } else if (test != "permutation" && !is.null(Dodge)) {
@@ -292,7 +325,7 @@ add_stat_test_dodge <- function(
       ) %>%
       dplyr::mutate(
         yMax = if (!is.null(yPosition)) yPosition else pval_offset(y.position),
-        p_formatted = format_p(p)
+        p_formatted = format_p(p_label_value)
       )
     
   } else if (test != "permutation" && is.null(Dodge)) {
@@ -302,7 +335,7 @@ add_stat_test_dodge <- function(
       rstatix::add_xy_position(fun = "max") %>%
       dplyr::mutate(
         yMax = if (!is.null(yPosition)) yPosition else pval_offset(y.position),
-        p_formatted = format_p(p)
+        p_formatted = format_p(p_label_value)
       )
   }
   
@@ -319,7 +352,7 @@ add_stat_test_dodge <- function(
           m <- max(.x$yData_col, na.rm = TRUE)
           if (free_y) m + 0.1 * y_span else m * 1.1
         }),
-        p_formatted = format_p(p)
+        p_formatted = format_p(p_label_value)
       ) %>%
       dplyr::rename(data_nested = data)
     
@@ -558,6 +591,8 @@ add_stat_test_dodge <- function(
   if (!is.null(Facet)) {
     stat.test <- stat.test %>%
       dplyr::rename(!!Facet := Facet_col)
+    stat.test_all <- stat.test_all %>%
+      dplyr::rename(!!Facet := Facet_col)
   }
   
   
@@ -565,6 +600,8 @@ add_stat_test_dodge <- function(
   
   if (!is.null(stat_group_by)) {
     stat.test <- stat.test %>%
+      dplyr::rename(!!stat_group_by := !!rlang::sym("stat_group_by"))
+    stat.test_all <- stat.test_all %>%
       dplyr::rename(!!stat_group_by := !!rlang::sym("stat_group_by"))
   }
   
@@ -631,7 +668,7 @@ add_stat_test_dodge <- function(
         vjust = -0.25,
         linetype = "blank",
         tip.length = 0,
-        size = getOption("ktools.fontsize", 7) / 2.835,
+        size = p_size / 2.835,
         inherit.aes = FALSE
       )
     
@@ -651,7 +688,7 @@ add_stat_test_dodge <- function(
         vjust = -0.25,
         linetype = linetype_val,
         tip.length = tip_length_val,
-        size = getOption("ktools.fontsize", 7) / 2.835
+        size = p_size / 2.835
       )
   }
   
@@ -682,7 +719,8 @@ add_stat_test_dodge <- function(
   return(
     list(
       Plot = Plot_out,
-      data_stat = stat.test
+      data_stat = stat.test,
+      data_stat_all = stat.test_all
     )
   )
 }

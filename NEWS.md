@@ -1,3 +1,28 @@
+# ktools 0.1.3
+
+- `add_stat_test_dodge()`:
+  - `paired = TRUE` now works with more than two groups (e.g. `ref_group` vs.
+    several conditions). Paired IDs are kept when observed in every group of
+    their test unit (complete cases). Before, only IDs with exactly two groups
+    were kept, so designs with more groups lost all rows and rstatix stopped
+    with "reference group not present". Two-group results are unchanged.
+  - New `p_label = c("p", "p.adj")`: label the unadjusted (default, as before)
+    or the adjusted p-value (rstatix default: Holm, within each facet/test unit).
+  - New `p_max`: label only comparisons with p < `p_max`; filtered before the
+    labels are positioned, so no gaps remain. The result list gains
+    `data_stat_all` with every test, for source data.
+  - New `p_size`: p-value label font size (pt). Default unchanged (`FontSize`
+    in the scripts, `getOption("ktools.fontsize")` in the package, where the
+    `FontSize` argument has no effect).
+- New `format_pvalue_exact()`: exact labels ("p = 0.0084", "p < 0.0001"), never
+  rounded up to the cut-off; use via `format_pvalue_dif = format_pvalue_exact`.
+- `plot_summary_points()`: jitter is horizontal only. Before, points were also
+  jittered vertically by up to 40% of the data resolution, so plotted y values
+  differed slightly from the data and values at an axis limit (e.g. 0) could be
+  dropped with "Removed rows containing missing values".
+- `plot_summary_points(jitter_seed = )`: fixed seed for reproducible point
+  positions, identical in every export format (default `NA`: random, as before).
+
 # ktools 0.1.2
 
 - The installed package now matches the scripts in `R/`. Version 0.1.1 shipped
