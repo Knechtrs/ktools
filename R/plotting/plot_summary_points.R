@@ -9,6 +9,7 @@ plot_summary_points <- function(
     use_dodge = FALSE,
     dodge_width = 0.5,
     jitter_width = 0.1,
+    jitter_seed = NA, # integer for reproducible point positions (same in every export format); NA = random
     colors = "grey", # color vector for groups
     ylimits = c(0, NA),
     fontsize =FontSize,
@@ -57,9 +58,9 @@ plot_summary_points <- function(
   # Positioning
   dodge <- if (use_dodge) position_dodge(width = dodge_width) else position_identity()
   jitter_dodge <- if (use_dodge) {
-    position_jitterdodge(jitter.width = jitter_width, dodge.width = dodge_width)
+    position_jitterdodge(jitter.width = jitter_width, dodge.width = dodge_width, seed = jitter_seed)
   } else {
-    position_jitter(width = jitter_width, height = 0)  # horizontal only: y values are data
+    position_jitter(width = jitter_width, height = 0, seed = jitter_seed)  # horizontal only: y values are data
   }
   
   # Build aesthetic mapping

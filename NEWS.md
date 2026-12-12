@@ -20,6 +20,8 @@
   jittered vertically by up to 40% of the data resolution, so plotted y values
   differed slightly from the data and values at an axis limit (e.g. 0) could be
   dropped with "Removed rows containing missing values".
+- `plot_summary_points(jitter_seed = )`: fixed seed for reproducible point
+  positions, identical in every export format (default `NA`: random, as before).
 
 # ktools 0.1.2
 

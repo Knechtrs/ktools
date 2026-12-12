@@ -64,3 +64,6 @@ stopifnot("panel" %in% names(fac$data_stat_all), nrow(fac$data_stat) == 0L)
 zero <- data.frame(group = rep(c("A", "B"), each = 5), value = c(0, 1, 2, 3, 4, 0, 2, 3, 4, 5))
 built <- ggplot2::ggplot_build(plot_summary_points(zero, xvar = "group", yvar = "value"))
 stopifnot(nrow(built$data[[1]]) == 10L, isTRUE(all.equal(sort(built$data[[1]]$y), sort(zero$value))))
+# jitter_seed: identical point positions on repeated builds
+xs <- function() ggplot2::ggplot_build(plot_summary_points(zero, xvar = "group", yvar = "value", jitter_seed = 1))$data[[1]]$x
+stopifnot(identical(xs(), xs()))
