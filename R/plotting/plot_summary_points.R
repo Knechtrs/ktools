@@ -59,7 +59,7 @@ plot_summary_points <- function(
   jitter_dodge <- if (use_dodge) {
     position_jitterdodge(jitter.width = jitter_width, dodge.width = dodge_width)
   } else {
-    position_jitter(width = jitter_width)
+    position_jitter(width = jitter_width, height = 0)  # horizontal only: y values are data
   }
   
   # Build aesthetic mapping

@@ -36,3 +36,31 @@ for (script in list.files(system.file("legacy", package = "ktools"), pattern = "
   parse(script)
 }
 stopifnot(inherits(try(legacy_file("../DESCRIPTION"), silent = TRUE), "try-error"))
+# paired = TRUE with > 2 groups and ref_group: complete-case donors kept, Holm p.adj labelled
+multi <- data.frame(group = factor(rep(c("ref", "B", "C", "D"), each = 6), levels = c("ref", "B", "C", "D")),
+                    id = rep(1:6, 4),
+                    value = c(1:6, 1:6 + c(2.1, 1.9, 2.3, 2.0, 2.2, 1.8), 1:6 + c(0.1, -0.2, 0.3, 0, -0.1, 0.2),
+                              1:6 + c(0.9, 1.2, 0.7, 1.1, 1.0, 0.8)))
+multi <- multi[-24, ]   # id 6 lacks group D -> dropped from all comparisons
+multi_plot <- plot_summary_points(multi, xvar = "group", yvar = "value")
+res <- add_stat_test_dodge(multi_plot, yData = "value", Group = "group", paired = TRUE, id = "id",
+                           ref_group = "ref", p_label = "p.adj", p_max = 0.05,
+                           format_pvalue_dif = format_pvalue_exact)
+stopifnot(nrow(res$data_stat_all) == 3L, all(res$data_stat_all$n1 == 5L))
+ref_p <- t.test(multi$value[multi$group == "ref" & multi$id <= 5],
+                multi$value[multi$group == "B" & multi$id <= 5], paired = TRUE)$p.value
+stopifnot(isTRUE(all.equal(res$data_stat_all$p[res$data_stat_all$group2 == "B"], ref_p)))
+stopifnot(all(res$data_stat$p.adj < 0.05), !"C" %in% res$data_stat$group2)
+stopifnot(identical(res$data_stat$p_formatted, format_pvalue_exact(res$data_stat$p.adj)))
+invisible(ggplot2::ggplot_build(res$Plot))
+stopifnot(format_pvalue_exact(c(0.0496, 0.00835, 0.00001)) == c("p = 0.0496", "p = 0.0084", "p < 0.0001"))
+# faceted: data_stat_all keeps the facet column name
+multi$panel <- "x"
+fac <- add_stat_test_dodge(plot_summary_points(multi, xvar = "group", yvar = "value", facet = "panel"),
+                           yData = "value", Group = "group", Facet = "panel", paired = TRUE, id = "id",
+                           ref_group = "ref", p_label = "p.adj", p_max = 1e-12)
+stopifnot("panel" %in% names(fac$data_stat_all), nrow(fac$data_stat) == 0L)
+# plot_summary_points jitters only horizontally: y values unchanged, zeros not dropped
+zero <- data.frame(group = rep(c("A", "B"), each = 5), value = c(0, 1, 2, 3, 4, 0, 2, 3, 4, 5))
+built <- ggplot2::ggplot_build(plot_summary_points(zero, xvar = "group", yvar = "value"))
+stopifnot(nrow(built$data[[1]]) == 10L, isTRUE(all.equal(sort(built$data[[1]]$y), sort(zero$value))))
