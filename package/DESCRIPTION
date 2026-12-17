@@ -1,6 +1,6 @@
 Package: ktools
 Title: Shared Laboratory Analysis and Plotting Helpers
-Version: 0.1.3
+Version: 0.1.4
 Authors@R: person("Raphael", "Knecht", email = "210419157+Knechtrs@users.noreply.github.com", role = c("aut", "cre"))
 Description: Versioned helpers for summary tables, statistical annotations,
     plotting and themes, with a snapshot of legacy analysis scripts.
@@ -10,4 +10,5 @@ Depends: R (>= 4.6.0)
 Imports: coin, dplyr, effectsize, flextable, ggplot2, ggpubr, grDevices, grid,
     here, pals, purrr, RColorBrewer, rlang, rstatix, stats, svglite, tidyr,
     tibble, tools, utils, yaml
+Suggests: flowCore
 URL: https://github.com/Knechtrs/ktools

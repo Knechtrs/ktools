@@ -16,7 +16,7 @@ selected = [
     'theme/theme_layout.R', 'theme/make_scientific_flextable.R',
     'plotting/tighter_legend.R', 'plotting/plot_paired_points.R',
     'plotting/plot_summary_points.R', 'plotting/add_stat_test_dodge.R',
-    'plotting/perm_test_fun.R',
+    'plotting/perm_test_fun.R', 'analysis/read_flowjo_export.R',
 ]
 for directory in [package / 'R', package / 'inst/legacy']:
     if directory.exists(): shutil.rmtree(directory)

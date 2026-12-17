@@ -1,3 +1,14 @@
+# ktools 0.1.4
+
+- `read_flowjo_export()`: reads a FlowJo channel/scale-value export folder into one
+  tidy table of cells. It strips the detector part of the column names
+  ("CD11c : AF647 - Area" -> "CD11c"), drops scatter, live/dead and time columns, and
+  applies the logicle transformation (`flowCore::logicleTransform`, defaults
+  w = 0.5, t = 262144, m = 4.5, a = 0) so that every project transforms its exports the
+  same way and the version used is pinned with the package. It assigns no donors,
+  conditions or replicates: that mapping stays in the experiment project. flowCore is a
+  suggested package and is only needed with `logicle = TRUE`.
+
 # ktools 0.1.3
 
 - `add_stat_test_dodge(show_brackets = TRUE)`: stacked brackets are now spaced by
